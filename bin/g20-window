@@ -7,6 +7,7 @@ cat > "$js" <<JS
 const dir = "$dir";
 const ws = workspace.stackingOrder.filter(w => w.normalWindow && !w.skipTaskbar && !w.minimized &&
   w.frameGeometry.width > 400 && w.frameGeometry.height > 300 &&
+  (!w.output || w.output.name === "${G20_OUTPUT:-HDMI-A-1}") &&
   !/plasmashell|xwaylandvideobridge|krunner/i.test((w.resourceClass || "")));
 if (ws.length > 1) workspace.activeWindow = (dir === "prev") ? ws[ws.length - 2] : ws[0];
 JS

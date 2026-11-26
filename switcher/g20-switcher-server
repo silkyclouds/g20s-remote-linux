@@ -76,7 +76,7 @@ def kwin(body, wait=False, timeout=6):
 
 LIST_JS = """
 const out = workspace.stackingOrder.map(w => ({id: String(w.internalId), pid: w.pid, cls: w.resourceClass || "", desktop: w.desktopFileName || "",
-  title: w.caption || "", normal: !!w.normalWindow, skip: !!w.skipTaskbar, min: !!w.minimized, full: !!w.fullScreen,
+  title: w.caption || "", out: w.output ? w.output.name : "", normal: !!w.normalWindow, skip: !!w.skipTaskbar, min: !!w.minimized, full: !!w.fullScreen,
   w: Math.round(w.frameGeometry.width), h: Math.round(w.frameGeometry.height), active: w === workspace.activeWindow}));
 callDBus("org.g20.Switcher", "/org/g20/Switcher", "org.g20.Switcher", "Report", JSON.stringify(out), "__TAG__");
 """
@@ -140,13 +140,16 @@ def capture(uid, outpath):
 # ---------- state ----------
 state = {"items": [], "ready": threading.Event(), "pids": {}, "cls": {}}
 pool = ThreadPoolExecutor(4)
+# The remote drives the TV only: windows on another screen (the Moonlight one) are left out.
+TV_OUTPUT = os.environ.get("G20_OUTPUT", "HDMI-A-1")
+def on_tv(w): return w.get("out", TV_OUTPUT) in (TV_OUTPUT, "")
 def snapshot():
     """List windows (top first), start the screenshots, fill state."""
     data = kwin(LIST_JS, wait=True) or []
     for f in glob.glob(RUN + "/thumbs/*"): 
         try: os.remove(f)
         except OSError: pass
-    wins = [w for w in reversed(data) if w["normal"] and not w["skip"] and w["pid"] and w["title"] != TITLE and "keyboard.html" not in w["cls"] and "sources.html" not in w["cls"] and "audio.html" not in w["cls"] and "notice.html" not in w["cls"] and not SKIP_CLASSES.search(w["cls"]) and w["w"] > 300 and w["h"] > 200]
+    wins = [w for w in reversed(data) if w["normal"] and not w["skip"] and w["pid"] and w["title"] != TITLE and "keyboard.html" not in w["cls"] and "sources.html" not in w["cls"] and "audio.html" not in w["cls"] and "notice.html" not in w["cls"] and not SKIP_CLASSES.search(w["cls"]) and w["w"] > 300 and w["h"] > 200 and on_tv(w)]
     items, jobs = [], []
     for w in wins:
         key = w["id"].strip("{}"); name, icon = app_info(w)
